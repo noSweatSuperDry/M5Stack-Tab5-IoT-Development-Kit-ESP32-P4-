@@ -36,6 +36,7 @@ function Invoke-Idf([string[]]$IdfArgs) {
     $env:IDF_TOOLS_PATH = Join-Path $toolsRoot 'espressif'
     $env:IDF_PATH = Join-Path $toolsRoot 'esp-idf'
     $env:IDF_COMPONENT_CACHE_PATH = Join-Path $toolsRoot 'cache'
+    $env:ESP_IDF_VERSION = '5.5' # normally set by ESP-IDF's export script; some Kconfig files need it
     # Build the environment from the installed tool folders. export.ps1 is not used: it resolves
     # the subst drive back to the real path (with spaces) and its tool registry still names the
     # workspace's old location.

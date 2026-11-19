@@ -31,7 +31,6 @@ bool decode_settings(const void *data, size_t size, Settings &out) {
         SettingsV1 old;
         memcpy(&old, data, size);
         static_cast<SettingsV1 &>(stored) = old;
-        stored.version = 3;
         stored.sound_wake = false;
         stored.source_mask = 7;
     } else if (version == 2 && size == sizeof(SettingsV2)) {
@@ -39,11 +38,16 @@ bool decode_settings(const void *data, size_t size, Settings &out) {
         SettingsV2 old;
         memcpy(&old, data, size);
         static_cast<SettingsV2 &>(stored) = old;
-        stored.version = 3;
-    } else if (version == 3 && size == sizeof(Settings)) {
+    } else if ((version == 3 || version == 4) && size == sizeof(Settings)) {
         memcpy(&stored, data, size);
     } else {
         return false;
+    }
+    if (version < 4) {
+        // v4 replaced the BBC/Guardian category feeds with the six news sources; everything
+        // else (Wi-Fi, location, display, ...) carries over.
+        stored.use_default_feeds();
+        stored.version = 4;
     }
     std::string error;
     if (!validate_settings(stored, error))
@@ -53,7 +57,7 @@ bool decode_settings(const void *data, size_t size, Settings &out) {
 }
 bool validate_settings(const Settings &s, std::string &error) {
     auto terminated = [](const char *text, size_t size) { return memchr(text, 0, size) != nullptr; };
-    if (s.version != 3 || (s.source_mask & ~7) || s.theme >= THEME_COUNT ||
+    if (s.version != 4 || (s.source_mask & ~7) || s.theme >= THEME_COUNT ||
         s.motion_sensitivity >= MOTION_SENSITIVITY_COUNT || !terminated(s.ssid, sizeof(s.ssid)) ||
         !terminated(s.password, sizeof(s.password)) || !terminated(s.location, sizeof(s.location)) ||
         !terminated(s.timezone, sizeof(s.timezone))) {
@@ -73,7 +77,7 @@ bool validate_settings(const Settings &s, std::string &error) {
         return false;
     }
     if (!s.timezone[0] || !s.location[0] || !(s.category_mask & 63)) {
-        error = "Location, timezone and one category required";
+        error = "Location, timezone and one news source required";
         return false;
     }
     for (auto &feed : s.feeds)

@@ -263,26 +263,28 @@ void content_task(void *) {
                 News fresh;
                 std::string failure;
                 bool any = false;
-                for (uint8_t source = 0; source < 9; ++source) {
+                for (uint8_t source = 0; source < SOURCE_COUNT; ++source) {
                     // Give the idle task CPU time between publisher requests and XML parses.
                     vTaskDelay(pdMS_TO_TICKS(20));
-                    const uint8_t category = source < 6 ? source : 0;
-                    const char *url = source < 6 ? config.feeds[source] : EXTRA_FEEDS[source - 6];
-                    if (!(config.category_mask & (1 << category)) || !url[0] ||
-                        (source >= 6 && !(config.source_mask & (1 << (source - 6)))))
-                        continue;
+                    const char *url = config.feeds[source];
+                    if (!(config.category_mask & (1 << source)) || !url[0])
+                        continue; // switched off, or the custom slot has no URL yet
                     std::string body, error;
                     if (!fetch(url, body, error)) {
-                        failure = std::string(source < 6 ? "Category feed" : EXTRA_NAMES[source - 6]) + ": " +
-                                  error;
+                        failure = std::string(SOURCE_NAMES[source]) + ": " + error;
                         continue;
                     }
-                    auto articles = parse_feed(body, category, error);
+                    // Tab 0 is "All"; source N is tab N + 1.
+                    auto articles = parse_feed(body, uint8_t(source + 1), error);
                     if (articles.empty()) {
-                        failure = std::string(source < 6 ? "Category feed" : EXTRA_NAMES[source - 6]) + ": " +
-                                  error;
+                        failure = std::string(SOURCE_NAMES[source]) + ": " + error;
                         continue;
                     }
+                    // Known publisher feeds carry long channel titles ("Helsinki Times - Helsinki Times");
+                    // label them with the source name. Google News items keep their own publisher.
+                    if (source != 0 && source != 4 && strcmp(url, DEFAULT_FEEDS[source]) == 0)
+                        for (auto &a : articles)
+                            a.publisher = SOURCE_NAMES[source];
                     any = true;
                     unsigned added = 0;
                     for (auto &a : articles) {
@@ -291,7 +293,7 @@ void content_task(void *) {
                             }))
                             continue;
                         fresh.articles.push_back(std::move(a));
-                        if (++added == 3 || fresh.articles.size() >= NEWS_LIMIT)
+                        if (++added == HEADLINES_PER_SOURCE || fresh.articles.size() >= NEWS_LIMIT)
                             break;
                     }
                 }

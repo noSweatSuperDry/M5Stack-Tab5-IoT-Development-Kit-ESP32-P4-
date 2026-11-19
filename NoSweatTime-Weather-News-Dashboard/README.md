@@ -22,9 +22,10 @@ claim of a completed 24-hour endurance test.
   plus today's/tomorrow's high and low. Set location name and coordinates;
   Celsius/km/h and Fahrenheit/mph are supported. No API key required.
 - **News:** latest RSS 2.0 or Atom headlines; these are explicitly **not**
-  popularity-ranked trending stories. Defaults combine BBC and Guardian category feeds with Yle English,
-  Bangladesh's Daily Star and Google News in All. The three extra sources have
-  individual switches in Settings → News categories & feeds. Each category's HTTPS URL can be changed or disabled.
+  popularity-ranked trending stories. Six sources, each with its own tab after **All**: Custom RSS
+  (your own URL, empty until set), Helsinki Times, Yle News (English), Prothom Alo English, Google News
+  (top stories) and The Daily Star (front page). Up to 5 newest headlines per source. In
+  Settings → News feeds, pick a source to switch it on or off or replace its HTTPS URL.
   Titles/URLs are deduplicated. Publisher summaries may be short or unavailable.
 - **Offline:** retain cached news/weather in the dedicated SPIFFS partition,
   with loading, error and stale indicators. HTTPS uses certificate validation.

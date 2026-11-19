@@ -20,6 +20,11 @@ int main() {
         R"(<rss><channel><title>Google News</title><item><title>Bangladesh story</title><source url="https://example.com">Daily Star</source><link>https://news.google.com/rss/articles/test</link></item></channel></rss>)",
         0, error);
     assert(articles.size() == 1 && articles[0].publisher == "Daily Star");
+    // The Daily Star wraps headlines in a link inside <title>.
+    articles = app::parse_feed(
+        R"(<rss><channel><title>The Daily Star</title><item><title><a href="/news/x" hreflang="en">Rohingya case to proceed</a></title><link>https://www.thedailystar.net/news/x</link></item></channel></rss>)",
+        6, error);
+    assert(articles.size() == 1 && articles[0].title == "Rohingya case to proceed" && articles[0].category == 6);
     app::DisplayActivity display;
     assert(display.on(1000000, 600, true, false, 0));
     assert(!display.on(601000000, 600, true, false, 0));
@@ -52,20 +57,23 @@ int main() {
     assert(!app::parse_weather("not-json", weather, error));
     app::Settings settings;
     assert(app::validate_settings(settings, error));
-    assert(settings.version == 3 && settings.source_mask == 7 && settings.theme == 0 && settings.motion_wake);
+    assert(settings.version == 4 && settings.source_mask == 7 && settings.theme == 0 && settings.motion_wake);
+    // Default sources: custom slot empty, then the five publishers, all switched on.
+    assert(!settings.feeds[0][0] && std::string(settings.feeds[1]).find("helsinkitimes.com") != std::string::npos &&
+           std::string(settings.feeds[5]).find("thedailystar.net") != std::string::npos && settings.category_mask == 0x3F);
     app::SettingsV1 legacy;
     snprintf(legacy.ssid, sizeof(legacy.ssid), "saved-network");
     legacy.sleep_seconds = 0;
     app::Settings upgraded;
     assert(app::decode_settings(&legacy, sizeof(legacy), upgraded));
-    assert(upgraded.version == 3 && upgraded.sleep_seconds == 0 && !upgraded.sound_wake &&
+    assert(upgraded.version == 4 && upgraded.sleep_seconds == 0 && !upgraded.sound_wake &&
            upgraded.source_mask == 7 && std::string(upgraded.ssid) == "saved-network");
     app::SettingsV2 previous;
     snprintf(previous.ssid, sizeof(previous.ssid), "v2-network");
     previous.source_mask = 5;
     previous.sound_wake = false;
     assert(app::decode_settings(&previous, sizeof(previous), upgraded));
-    assert(upgraded.version == 3 && upgraded.source_mask == 5 && !upgraded.sound_wake &&
+    assert(upgraded.version == 4 && upgraded.source_mask == 5 && !upgraded.sound_wake &&
            std::string(upgraded.ssid) == "v2-network" && upgraded.theme == 0 && upgraded.motion_wake &&
            upgraded.motion_wake_seconds == 60);
     assert(!app::decode_settings(&previous, sizeof(previous) - 1, upgraded));
@@ -73,6 +81,22 @@ int main() {
     assert(app::decode_settings(&legacy, sizeof(legacy), upgraded) && upgraded.sleep_seconds == 300);
     assert(app::decode_settings(&settings, sizeof(settings), upgraded) && upgraded.sound_wake);
     assert(!app::decode_settings(&settings, sizeof(settings) - 1, upgraded));
+    // A v3 blob (old BBC/Guardian feeds) keeps Wi-Fi and theme but gets the new sources.
+    app::Settings v3 = settings;
+    v3.version = 3;
+    snprintf(v3.ssid, sizeof(v3.ssid), "v3-network");
+    snprintf(v3.feeds[1], sizeof(v3.feeds[1]), "https://feeds.bbci.co.uk/news/world/rss.xml");
+    v3.category_mask = 0x01;
+    v3.theme = 2;
+    assert(app::decode_settings(&v3, sizeof(v3), upgraded));
+    assert(upgraded.version == 4 && std::string(upgraded.ssid) == "v3-network" && upgraded.theme == 2 &&
+           std::string(upgraded.feeds[1]) == app::DEFAULT_FEEDS[1] && upgraded.category_mask == 0x3F);
+    // A v4 blob keeps the user's own feeds.
+    app::Settings mine = settings;
+    snprintf(mine.feeds[0], sizeof(mine.feeds[0]), "https://example.com/my.xml");
+    mine.category_mask = 0x21;
+    assert(app::decode_settings(&mine, sizeof(mine), upgraded));
+    assert(std::string(upgraded.feeds[0]) == "https://example.com/my.xml" && upgraded.category_mask == 0x21);
     settings.version = 99;
     assert(!app::decode_settings(&settings, sizeof(settings), upgraded));
     settings = {};

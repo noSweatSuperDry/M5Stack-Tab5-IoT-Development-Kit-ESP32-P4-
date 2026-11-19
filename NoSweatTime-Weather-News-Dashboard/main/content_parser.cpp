@@ -62,9 +62,22 @@ std::string plain_text(const std::string &html, size_t maximum) {
     }
     return out;
 }
+// All text inside an element, including nested markup: some feeds (The Daily Star) wrap the
+// headline in <title><a href="...">Headline</a></title>.
+static void collect_text(const tinyxml2::XMLNode *node, std::string &out) {
+    for (auto *child = node->FirstChild(); child; child = child->NextSibling()) {
+        if (child->ToText())
+            out += child->Value();
+        else if (child->ToElement())
+            collect_text(child, out);
+    }
+}
 static std::string child_text(tinyxml2::XMLElement *node, const char *name) {
     auto *e = node->FirstChildElement(name);
-    return e && e->GetText() ? e->GetText() : "";
+    std::string text;
+    if (e)
+        collect_text(e, text);
+    return text;
 }
 std::vector<Article> parse_feed(const std::string &xml, uint8_t category, std::string &error) {
     std::vector<Article> out;

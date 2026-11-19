@@ -7,7 +7,7 @@
 #include <vector>
 
 namespace app {
-constexpr int NEWS_LIMIT = 27;
+constexpr int NEWS_LIMIT = 30; // 6 sources x 5 headlines
 constexpr const char *VERSION = "1.0.0";
 enum class Page {
     Dashboard,
@@ -54,19 +54,38 @@ constexpr uint8_t THEME_COUNT = 5;
 constexpr uint8_t MOTION_SENSITIVITY_COUNT = 3;
 // Gyro magnitude (deg/s) that counts as a pick-up or nudge, per sensitivity level (low, medium, high).
 constexpr float MOTION_WAKE_DPS[MOTION_SENSITIVITY_COUNT] = {60.0f, 30.0f, 12.0f};
+// News sources: one feed slot each, shown as its own tab after "All" (article category = slot + 1).
+// Slot 0 is the user's own feed and starts empty. All URLs return RSS directly (no redirect),
+// because the firmware does not follow redirects.
+constexpr int SOURCE_COUNT = 6;
+constexpr const char *SOURCE_NAMES[SOURCE_COUNT] = {"Custom RSS",          "Helsinki Times", "Yle News (English)",
+                                                    "Prothom Alo English", "Google News",    "The Daily Star"};
+constexpr const char *SOURCE_TABS[SOURCE_COUNT] = {"Custom", "Helsinki", "Yle", "Prothom Alo", "Google", "Daily Star"};
+constexpr const char *DEFAULT_FEEDS[SOURCE_COUNT] = {
+    "",
+    "https://www.helsinkitimes.com/?format=feed&type=rss",
+    "https://yle.fi/rss/news",
+    "https://en.prothomalo.com/stories.rss",
+    "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en",
+    "https://www.thedailystar.net/taxonomy/term/107/rss.xml", // front page
+};
+constexpr unsigned HEADLINES_PER_SOURCE = 5;
+// Version 4 has the same layout as version 3; it marks the switch to the source list above.
 struct Settings : SettingsV2 {
     uint8_t theme = 0;
     bool motion_wake = true;
     uint8_t motion_sensitivity = 1;
     uint32_t motion_wake_seconds = 60;
     Settings() {
-        version = 3;
+        version = 4;
+        use_default_feeds();
+    }
+    void use_default_feeds() {
+        for (int i = 0; i < SOURCE_COUNT; ++i)
+            snprintf(feeds[i], sizeof(feeds[i]), "%s", DEFAULT_FEEDS[i]);
+        category_mask = 0x3F;
     }
 };
-constexpr const char *EXTRA_FEEDS[] = {"https://yle.fi/rss/news",
-                                       "https://www.thedailystar.net/taxonomy/term/107/rss.xml",
-                                       "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"};
-constexpr const char *EXTRA_NAMES[] = {"Yle English", "Bangladesh / Daily Star", "Google News"};
 struct Article {
     std::string title, summary, publisher, published, url;
     uint8_t category = 0;

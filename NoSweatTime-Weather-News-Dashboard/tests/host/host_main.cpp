@@ -195,9 +195,9 @@ int main() {
     click(LV_SYMBOL_REFRESH);
     if (app::recorded_commands.empty() || app::recorded_commands.back().command != app::Command::RefreshNews)
         fail("news refresh icon");
-    click("Tech");
+    click("Helsinki"); // tab 2 = Helsinki Times
     if (!find("DESKTOP TEST HEADLINE 2") || find("DESKTOP TEST HEADLINE 0"))
-        fail("category filter");
+        fail("source tab filter");
     click("All");
     lv_tick_inc(7000);
     step();
@@ -346,16 +346,17 @@ int main() {
     dropdown(2);
     edit(type(&lv_textarea_class), "https://example.com/tech.xml");
     if (strcmp(app::settings().feeds[2], "https://example.com/tech.xml"))
-        fail("feed category save");
-    auto *yle = type(&lv_checkbox_class, 1);
-    if (strcmp(lv_checkbox_get_text(yle), "Yle English"))
-        fail("extra news source options");
-    lv_obj_remove_state(yle, LV_STATE_CHECKED);
-    lv_obj_send_event(yle, LV_EVENT_VALUE_CHANGED, nullptr);
-    if (app::settings().source_mask != 6)
+        fail("feed source save");
+    auto *show_source = type(&lv_checkbox_class);
+    if (strcmp(lv_checkbox_get_text(show_source), "Show this source"))
+        fail("news source switch");
+    lv_obj_remove_state(show_source, LV_STATE_CHECKED);
+    lv_obj_send_event(show_source, LV_EVENT_VALUE_CHANGED, nullptr);
+    if (app::settings().category_mask & (1 << 2))
         fail("news source toggle persistence");
-    lv_obj_add_state(yle, LV_STATE_CHECKED);
-    lv_obj_send_event(yle, LV_EVENT_VALUE_CHANGED, nullptr);
+    lv_obj_add_state(show_source, LV_STATE_CHECKED);
+    lv_obj_send_event(show_source, LV_EVENT_VALUE_CHANGED, nullptr);
+    dropdown(0); // Custom RSS: show its help text in the screenshot
     capture("settings-news.ppm");
     click("Sampling");
     edit(type(&lv_textarea_class, 1), "5");

@@ -98,7 +98,7 @@ void fixture_init() {
         a.publisher = "TEST FIXTURE";
         a.published = "14 Nov 2026 12:00 UTC";
         a.url = "https://example.com/test/" + std::to_string(i);
-        a.category = i % 6;
+        a.category = i % 7; // 0 shows only under All; 1..6 are the source tabs
         feed.articles.push_back(a);
     }
     feed.generation = 1;

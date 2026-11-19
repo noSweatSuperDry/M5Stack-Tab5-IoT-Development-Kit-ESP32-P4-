@@ -143,17 +143,17 @@ void reset_styles() {
 }
 
 // ---------------------------------------------------------------- UI state
+constexpr int CHIP_COUNT = 1 + app::SOURCE_COUNT; // "All" + one tab per news source
 lv_obj_t *body = nullptr, *detail = nullptr, *chart = nullptr, *image = nullptr, *qr_text = nullptr;
 lv_obj_t *tiles[4]{};
 lv_obj_t *clock_text = nullptr, *ampm_text = nullptr, *date_text = nullptr, *weather_text = nullptr,
          *condition_text = nullptr, *weather_flag = nullptr, *details_text = nullptr, *forecast_value[2]{},
          *forecast_note[2]{};
 lv_obj_t *feed_status = nullptr, *news_rows[5]{}, *news_titles[5]{}, *news_meta[5]{}, *news_empty = nullptr,
-         *news_dots[9]{}, *chips[6]{};
+         *news_dots[9]{}, *chips[CHIP_COUNT]{};
 lv_obj_t *dock_icons[8]{}, *dock = nullptr, *dock_handle = nullptr;
 lv_obj_t *settings_status = nullptr, *brightness = nullptr, *brightness_value = nullptr, *check = nullptr,
          *feed_select = nullptr, *motion_switch = nullptr;
-lv_obj_t *source_checks[3]{};
 lv_obj_t *segments[4][6]{};
 int segment_count[4]{};
 lv_obj_t *overlay = nullptr, *editor = nullptr, *edit_target = nullptr, *wifi_picker = nullptr;
@@ -190,7 +190,10 @@ struct Field {
     lv_obj_t *object;
 };
 std::vector<Field> fields;
-const char *categories[] = {"All", "World", "Tech", "Business", "Science", "Climate"};
+// News tabs: "All", then one per source (an article's category is its source slot + 1).
+const char *category_name(int i) {
+    return i == 0 ? "All" : app::SOURCE_TABS[i - 1];
+}
 const char *tool_names[] = {"Motion analyzer",   "Sound monitor",  "Camera and QR",      "Battery and power",
                             "Wi-Fi diagnostics", "microSD logger", "RS-485 diagnostics", "External sensors"};
 const char *dock_names[] = {"Motion", "Sound", "Camera", "Power", "Network", "Logger", "RS-485", "Sensors"};
@@ -376,12 +379,11 @@ void reset(const char *title, Page page) {
     std::fill(news_titles, news_titles + NEWS_PER_PAGE, nullptr);
     std::fill(news_meta, news_meta + NEWS_PER_PAGE, nullptr);
     std::fill(news_dots, news_dots + 9, nullptr);
-    std::fill(chips, chips + 6, nullptr);
+    std::fill(chips, chips + CHIP_COUNT, nullptr);
     std::fill(dock_icons, dock_icons + 8, nullptr);
     dock = dock_handle = nullptr;
     settings_status = brightness = brightness_value = check = feed_select = motion_switch = nullptr;
     wifi_picker = nullptr;
-    std::fill(source_checks, source_checks + 3, nullptr);
     for (auto &row : segments)
         std::fill(row, row + 6, nullptr);
     std::fill(segment_count, segment_count + 4, 0);
@@ -530,7 +532,7 @@ void populate_news() {
 }
 void category_changed(lv_event_t *e) {
     category = reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
-    select_buttons(chips, 6, category);
+    select_buttons(chips, CHIP_COUNT, category);
     news_page = 0;
     populate_news();
 }
@@ -695,12 +697,12 @@ void dashboard() {
     }
 
     auto *news = panel(body, 510, 72, 746, 568);
-    const int chip_width[] = {76, 104, 92, 128, 118, 118};
-    for (intptr_t i = 0, x = 16; i < 6; x += chip_width[i] + 8, ++i)
-        chips[i] = button(news, categories[i], x, 14, chip_width[i], 56, category_changed, i);
+    const int chip_width[CHIP_COUNT] = {60, 92, 98, 66, 128, 92, 114};
+    for (intptr_t i = 0, x = 16; i < CHIP_COUNT; x += chip_width[i] + 8, ++i)
+        chips[i] = button(news, category_name(i), x, 14, chip_width[i], 56, category_changed, i);
     for (auto *chip : chips)
         lv_obj_set_style_radius(chip, 28, 0);
-    select_buttons(chips, 6, category);
+    select_buttons(chips, CHIP_COUNT, category);
     for (size_t i = 0; i < NEWS_PER_PAGE; ++i) {
         news_rows[i] = button_base(news, 16, 80 + i * 86, 714, 82, article_open, 0, Look::Ghost);
         lv_obj_add_style(news_rows[i], &st_row, 0);
@@ -713,7 +715,7 @@ void dashboard() {
         lv_label_set_long_mode(news_meta[i], LV_LABEL_LONG_DOT);
         visible(news_rows[i], false);
     }
-    news_empty = label(news, "No headlines in this category yet.\nConnect Wi-Fi and enable feeds in Settings.",
+    news_empty = label(news, "No headlines from this source yet.\nConnect Wi-Fi, or add the feed in Settings > News.",
                        28, 110, 690, &lv_font_montserrat_24, MUTED);
     visible(news_empty, false);
     for (int i = 0; i < 9; ++i) {
@@ -867,13 +869,6 @@ void collect_settings() {
             draft.category_mask |= 1 << feed_category;
         else
             draft.category_mask &= ~(1 << feed_category);
-        for (unsigned i = 0; i < 3; ++i)
-            if (source_checks[i]) {
-                if (lv_obj_has_state(source_checks[i], LV_STATE_CHECKED))
-                    draft.source_mask |= 1 << i;
-                else
-                    draft.source_mask &= ~(1 << i);
-            }
         break;
     case G_SAMPLING:
         draft.news_minutes = 30;
@@ -1160,19 +1155,24 @@ void settings_content() {
         break;
     }
     case G_NEWS:
-        label(p, "Category", 32, 24, 420, &lv_font_montserrat_18, MUTED);
+    {
+        label(p, "News source", 32, 24, 420, &lv_font_montserrat_18, MUTED);
         feed_select = dropdown(p, 32, 52, 420, 60);
-        lv_dropdown_set_options(feed_select, "All / general\nWorld\nTechnology\nBusiness\nScience\nClimate");
+        std::string names;
+        for (int i = 0; i < app::SOURCE_COUNT; ++i)
+            names += std::string(i ? "\n" : "") + app::SOURCE_NAMES[i];
+        lv_dropdown_set_options(feed_select, names.c_str());
         lv_dropdown_set_selected(feed_select, feed_category);
         lv_obj_add_event_cb(feed_select, feed_changed, LV_EVENT_VALUE_CHANGED, nullptr);
-        check = checkbox(p, "Fetch this category", draft.category_mask & (1 << feed_category), 484, 54, 420);
+        check = checkbox(p, "Show this source", draft.category_mask & (1 << feed_category), 484, 54, 420);
         field(p, "RSS 2.0 or Atom feed URL (HTTPS)", draft.feeds[feed_category], 32, 140, 872);
-        label(p, "Extra sources in All", 32, 256, 872, &lv_font_montserrat_18, MUTED);
-        for (unsigned i = 0; i < 3; ++i)
-            source_checks[i] =
-                checkbox(p, app::EXTRA_NAMES[i], draft.source_mask & (1 << i), 32 + i * 292, 284, 284);
-        label(p, "News refreshes every 30 minutes and on reconnect. Headlines are newest-first, not trending.",
-              32, 372, 872, &lv_font_montserrat_18, MUTED);
+        label(p,
+              feed_category == 0 ? "Custom RSS: paste any HTTPS RSS or Atom feed URL above, then Save."
+                                 : "Keep this URL, or replace it with another feed for this tab.",
+              32, 256, 872, &lv_font_montserrat_18, MUTED);
+        label(p, "News refreshes every 30 minutes and on reconnect. Up to 5 newest headlines per source.", 32, 372,
+              872, &lv_font_montserrat_18, MUTED);
+    }
         break;
     case G_SAMPLING:
         snprintf(number, sizeof(number), "%lu", (unsigned long)draft.weather_minutes);

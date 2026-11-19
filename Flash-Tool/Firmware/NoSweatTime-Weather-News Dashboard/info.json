@@ -1,1 +1,1 @@
-{"name":"NoSweatTime-Weather-News Dashboard","version":"1.0.0","date":"2026-11-19","chip":"ESP32-P4","notes":"Themes, motion wake, collapsible tool dock"}
+{"name":"NoSweatTime-Weather-News Dashboard","version":"1.0.0","date":"2026-11-19","chip":"ESP32-P4","notes":"News sources: Custom RSS, Helsinki Times, Yle News, Prothom Alo English, Google News, The Daily Star. Themes, motion wake, tool dock"}
