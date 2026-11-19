@@ -1,0 +1,4 @@
+pyserial==3.5
+comtypes==1.4.11
+pystray==0.19.5
+Pillow>=10

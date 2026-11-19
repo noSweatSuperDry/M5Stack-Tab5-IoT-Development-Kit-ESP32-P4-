@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "firmware-flasher",
-      "runtimeExecutable": "D:\\Tab5\\.tools\\espressif\\python_env\\idf5.5_py3.12_env\\Scripts\\python.exe",
-      "runtimeArgs": ["-m", "http.server", "8090", "--bind", "127.0.0.1", "--directory", "D:\\Tab5\\Flash-Tool"],
+      "runtimeExecutable": "D:\\M5Stack Tab5 IoT Development Kit (ESP32-P4)\\.tools\\espressif\\python_env\\idf5.5_py3.12_env\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "http.server", "8090", "--bind", "127.0.0.1", "--directory", "D:\\M5Stack Tab5 IoT Development Kit (ESP32-P4)\\Flash-Tool"],
       "port": 8090
     }
   ]

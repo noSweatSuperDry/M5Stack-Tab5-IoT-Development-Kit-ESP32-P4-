@@ -1,0 +1,7 @@
+{
+  "name": "NoSweat PC Deck",
+  "version": "1.0.0",
+  "date": "2026-11-19",
+  "chip": "ESP32-P4",
+  "notes": "PC volume, app launcher with icons, clock and weather over USB. Needs the PC agent (NoSweat-PC-Deck\\pc-agent)."
+}

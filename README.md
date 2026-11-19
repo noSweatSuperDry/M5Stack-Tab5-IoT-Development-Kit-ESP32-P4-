@@ -7,8 +7,12 @@ D:\Tab5\
 ├── .tools\                               shared ESP-IDF 5.5.2 toolchain, used by every firmware
 ├── Flash-Tool\                           web flasher (Chrome/Edge over USB)
 │   └── Firmware\                         ready-to-flash packages, one folder each
-└── NoSweatTime-Weather-News-Dashboard\   firmware project: source, scripts, tests, docs, releases
+├── NoSweatTime-Weather-News-Dashboard\   firmware project: source, scripts, tests, docs, releases
+└── NoSweat-PC-Deck\                      firmware + Windows agent: PC volume, app launcher, clock, weather over USB
 ```
+
+See `NoSweat-PC-Deck\README.md` for the PC Deck. Its `tools\build.ps1` works from this folder
+even though the path has spaces.
 
 ## Flash a device
 

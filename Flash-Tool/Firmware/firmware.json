@@ -1,6 +1,37 @@
 {
-  "generated": "2026-11-19T14:45:43",
+  "generated": "2026-11-19T15:50:50",
   "builds": [
+    {
+      "folder": "nosweat_pc_deck-1.0.0-20261119-1549",
+      "name": "NoSweat PC Deck",
+      "version": "1.0.0",
+      "date": "2026-11-19",
+      "chip": "ESP32-P4",
+      "notes": "PC volume, app launcher with icons, clock and weather over USB. Needs the PC agent (NoSweat-PC-Deck\\pc-agent).",
+      "parts": [
+        {
+          "role": "bootloader",
+          "file": "bootloader.bin",
+          "offset": 8192,
+          "size": 23168,
+          "sha256": "533ba6ff76c96fdf162654fbbee6d6e133789a37187b0097fc7358f2d2347137"
+        },
+        {
+          "role": "partitions",
+          "file": "partition-table.bin",
+          "offset": 32768,
+          "size": 3072,
+          "sha256": "3b05e4d7a6ee48240f16eb33d0180ea752a111e9d33bbeb700e338537647e03b"
+        },
+        {
+          "role": "app",
+          "file": "nosweat_pc_deck.bin",
+          "offset": 65536,
+          "size": 888816,
+          "sha256": "0896bcfe86ce006e86bc1155a5d0598bf70fc4c1dd57406cf5c8860235e7edf0"
+        }
+      ]
+    },
     {
       "folder": "NoSweatTime-Weather-News Dashboard",
       "name": "NoSweatTime-Weather-News Dashboard",
@@ -29,44 +60,6 @@
           "offset": 65536,
           "size": 2075376,
           "sha256": "1e066f9ddc83cb7111c2dfcd2b8c420b7b8d821ed6e20e352acf6c7cc1ee6079"
-        }
-      ]
-    },
-    {
-      "folder": "nosweat_dashboard-1.0.0-original",
-      "name": "NoSweatSuperDry dashboard - original UI",
-      "version": "1.0.0",
-      "date": "2026-11-14",
-      "chip": "ESP32-P4",
-      "notes": "Previous release, for rollback",
-      "parts": [
-        {
-          "role": "merged",
-          "file": "nosweat_dashboard-1.0.0-merged.bin",
-          "offset": 0,
-          "size": 2124384,
-          "sha256": "39771d341ebcf816b017eefd48dea7ccbd7ebbf699cec9ef0e20fa341ee8e96e"
-        },
-        {
-          "role": "bootloader",
-          "file": "bootloader.bin",
-          "offset": 8192,
-          "size": 23168,
-          "sha256": "99573efd455eb38cfe6a3c6c85af0d82892a8c35b16f3f860a32e71ba81f00a6"
-        },
-        {
-          "role": "partitions",
-          "file": "partition-table.bin",
-          "offset": 32768,
-          "size": 3072,
-          "sha256": "3b05e4d7a6ee48240f16eb33d0180ea752a111e9d33bbeb700e338537647e03b"
-        },
-        {
-          "role": "app",
-          "file": "nosweat_dashboard.bin",
-          "offset": 65536,
-          "size": 2058848,
-          "sha256": "94fac65fb2655b49f7d6392cbef9584a6b1fb82a16af02989098832b0e82a83b"
         }
       ]
     }
