@@ -1,0 +1,8 @@
+{
+  "requested_seconds": 60,
+  "elapsed_seconds": 60.2029999999977,
+  "samples": 6,
+  "errors": [],
+  "reset_or_panic_check_passed": true,
+  "memory_trend_requires_review": true
+}

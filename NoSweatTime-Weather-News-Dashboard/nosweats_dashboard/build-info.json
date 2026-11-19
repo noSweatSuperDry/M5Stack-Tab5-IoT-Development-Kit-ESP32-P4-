@@ -1,0 +1,32 @@
+{
+  "project": "nosweat_dashboard",
+  "version": "1.0.0",
+  "target": "esp32p4",
+  "source_build": "D:/Tab5/build",
+  "source_build_time": "2026-11-14T16:44:13.563804",
+  "flash_settings": {
+    "flash_mode": "dio",
+    "flash_size": "16MB",
+    "flash_freq": "80m"
+  },
+  "files": [
+    {
+      "path": "firmware/bootloader/bootloader.bin",
+      "offset": 8192,
+      "sha256": "99573efd455eb38cfe6a3c6c85af0d82892a8c35b16f3f860a32e71ba81f00a6",
+      "bytes": 23168
+    },
+    {
+      "path": "firmware/partition_table/partition-table.bin",
+      "offset": 32768,
+      "sha256": "3b05e4d7a6ee48240f16eb33d0180ea752a111e9d33bbeb700e338537647e03b",
+      "bytes": 3072
+    },
+    {
+      "path": "firmware/nosweat_dashboard.bin",
+      "offset": 65536,
+      "sha256": "94fac65fb2655b49f7d6392cbef9584a6b1fb82a16af02989098832b0e82a83b",
+      "bytes": 2058848
+    }
+  ]
+}

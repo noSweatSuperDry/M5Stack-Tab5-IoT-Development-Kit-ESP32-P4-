@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>NoSweats Dashboard · Firmware installer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #09131c; color: #e9f3f9; font: 16px/1.6 system-ui, sans-serif; }
+    main { max-width: 820px; margin: 7vh auto; padding: 28px; }
+    .brand { color: #69dce5; font-size: 13px; font-weight: 700; letter-spacing: .16em; }
+    h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.12; margin: 18px 0; letter-spacing: -.04em; }
+    .intro, .muted { color: #a9bdcc; }
+    .card { padding: 28px; margin: 26px 0; border: 1px solid #29404f; border-radius: 18px; background: #10222f; }
+    .tag { display: inline-block; margin: 0 6px 8px 0; padding: 5px 11px; background: #193442; border-radius: 7px; font-size: 13px; }
+    h2 { margin: 0 0 12px; font-size: 21px; }
+    li { padding: 5px 0; }
+    button { padding: 14px 24px; border: 0; border-radius: 9px; background: #6ae1df; color: #072025; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: wait; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+    a { color: #73e4e4; }
+    code { color: #d9effa; overflow-wrap: anywhere; }
+    #status { margin: 14px 0 0; }
+    .error { color: #ffbd9a; }
+    footer { color: #a9bdcc; font-size: 14px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">NOSWEATS / DASHBOARD</div>
+  <h1>Your dashboard.<br>Ready to install.</h1>
+  <p class="intro">Install the saved firmware on your M5Stack Tab5 directly over USB.</p>
+  <div class="card">
+    <span class="tag">Version 1.0.0</span><span class="tag">M5Stack Tab5 · ESP32-P4</span><span class="tag">Build: 14 November 2026</span>
+    <h2>Connect. Install. Restart.</h2>
+    <ol>
+      <li>Connect the Tab5 to your computer with a USB data cable.</li>
+      <li>Close any serial monitor using the device. Open this page in desktop Chrome or Edge.</li>
+      <li>Click <strong>Install firmware</strong>, choose the Tab5 serial port, then follow the installation dialog.</li>
+      <li>Leave <strong>Erase device</strong> unchecked to keep saved settings. Keep USB connected until installation finishes.</li>
+    </ol>
+    <esp-web-install-button manifest="manifest.json" id="installer" hidden>
+      <button slot="activate">Install firmware</button>
+      <p slot="unsupported" class="error">This browser does not support Web Serial. Use desktop Chrome or Edge.</p>
+      <p slot="not-allowed" class="error">Open this installer over HTTPS or at http://localhost:8080.</p>
+    </esp-web-install-button>
+    <p id="status" role="status" aria-live="polite">Checking installer and firmware files…</p>
+    <p class="muted">After restarting, configure Wi-Fi on the Tab5 under Settings → Wi-Fi. This package updates the P4 firmware; it does not update the C6 radio firmware.</p>
+  </div>
+  <div id="local-help" class="card" hidden>
+    <h2>Start the local installer</h2>
+    <p>Run <code>start-installer.cmd</code> in this folder, then open <a href="http://localhost:8080">http://localhost:8080</a> in Chrome or Edge. Keep the server window open while installing.</p>
+  </div>
+  <details class="card">
+    <summary>Downloads &amp; connection help</summary>
+    <p>If the device does not connect, reconnect the USB cable and select its serial port again. For manual download mode, follow the <a href="https://docs.m5stack.com/en/core/Tab5" target="_blank" rel="noopener">official Tab5 instructions</a>.</p>
+    <p><a href="firmware/nosweat_dashboard-1.0.0-merged.bin" download>Download merged firmware</a> · <a href="SHA256SUMS" download>SHA-256 checksums</a> · <a href="README.txt">Instructions</a></p>
+    <p class="muted">The merged image is for manual flashing at offset 0x0 and can overwrite saved settings. The web installer uses separate images to avoid writing across saved data. Selecting Erase device deletes settings and cached data.</p>
+  </details>
+  <footer>Powered by <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>. Internet access is required to load the installer library. To host online, upload this entire folder to an HTTPS static web host.</footer>
+</main>
+<script type="module">
+  const status = document.querySelector('#status');
+  const installer = document.querySelector('#installer');
+  async function prepare() {
+    if (location.protocol === 'file:') {
+      document.querySelector('#local-help').hidden = false;
+      throw new Error('Start the local server to load the firmware files.');
+    }
+    if (!window.isSecureContext) throw new Error('Use HTTPS or http://localhost:8080 to install firmware.');
+    if (!('serial' in navigator)) throw new Error('Web Serial is unavailable. Open this page in desktop Chrome or Edge.');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const response = await fetch('manifest.json', { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) throw new Error('Firmware manifest is missing. Keep the entire installer folder together.');
+      const manifest = await response.json();
+      for (const part of manifest.builds[0].parts) {
+        const file = await fetch(part.path, { cache: 'no-store', signal: controller.signal });
+        if (!file.ok) throw new Error('Missing firmware file: ' + part.path);
+        const data = await file.arrayBuffer();
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== part.sha256) throw new Error('Firmware integrity check failed: ' + part.path);
+      }
+    } finally { clearTimeout(timeout); }
+    await Promise.race([
+      import('https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Installer library timed out. Check your internet connection and reload.')), 25000))
+    ]);
+    await customElements.whenDefined('esp-web-install-button');
+    installer.hidden = false;
+    status.textContent = 'Firmware files verified. Ready to connect your Tab5.';
+  }
+  prepare().catch(error => {
+    status.classList.add('error');
+    status.textContent = error.name === 'AbortError' ? 'Firmware check timed out. Check the server and reload.' : error.message + ' Check your internet connection if the installer library could not load.';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tab5 Firmware Flasher</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">⚡</span>
+      <div>
+        <h1>Firmware flasher</h1>
+        <p class="sub">NoSweatSuperDry · M5Stack Tab5 (ESP32-P4)</p>
+      </div>
+    </div>
+    <span id="support" class="pill">Checking browser…</span>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="grid">
+    <!-- Step 1 -->
+    <section class="card" id="step-connect">
+      <div class="card-head">
+        <span class="step">1</span>
+        <h2>Connect the device</h2>
+      </div>
+      <p class="hint">Plug the Tab5 in with a USB data cable and close any serial monitor that uses the port.</p>
+      <div class="row">
+        <label class="field">
+          <span>Flash speed</span>
+          <select id="baud">
+            <option value="115200">115200 (safest)</option>
+            <option value="460800">460800</option>
+            <option value="921600" selected>921600 (fastest)</option>
+          </select>
+        </label>
+        <button id="connect" class="btn primary">Connect</button>
+        <button id="disconnect" class="btn" hidden>Disconnect</button>
+      </div>
+      <dl id="device" class="device" hidden>
+        <div><dt>Chip</dt><dd id="chip">–</dd></div>
+        <div><dt>Port</dt><dd id="port-info">–</dd></div>
+        <div><dt>Status</dt><dd id="conn-state">–</dd></div>
+      </dl>
+    </section>
+
+    <!-- Step 2 -->
+    <section class="card" id="step-firmware">
+      <div class="card-head">
+        <span class="step">2</span>
+        <h2>Choose firmware</h2>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab active" role="tab" data-tab="catalog" aria-selected="true">Firmware folder</button>
+        <button class="tab" role="tab" data-tab="custom" aria-selected="false">My own files</button>
+      </div>
+
+      <div class="tab-panel" id="panel-catalog">
+        <div id="catalog-list" class="choices"><p class="hint">Loading Firmware folder…</p></div>
+      </div>
+
+      <div class="tab-panel" id="panel-custom" hidden>
+        <label id="drop" class="drop">
+          <input id="file-input" type="file" accept=".bin" multiple>
+          <strong>Drop .bin files here</strong>
+          <span>or click to choose. Offsets are guessed from the file name — check them.</span>
+        </label>
+        <ul id="custom-files" class="files"></ul>
+        <p class="hint small">Usual Tab5 offsets: bootloader <code>0x2000</code>, partition table <code>0x8000</code>, app <code>0x10000</code>, merged image <code>0x0</code>.</p>
+      </div>
+    </section>
+
+    <!-- Step 3 -->
+    <section class="card wide" id="step-flash">
+      <div class="card-head">
+        <span class="step">3</span>
+        <h2>Flash</h2>
+      </div>
+      <div class="summary" id="summary">Connect a device and choose firmware.</div>
+      <label class="check danger">
+        <input type="checkbox" id="erase-all">
+        <span>Erase the whole flash first <em>(deletes Wi-Fi, settings and cached news)</em></span>
+      </label>
+      <div class="row">
+        <button id="flash" class="btn primary big" disabled>Flash firmware</button>
+        <span id="flash-state" class="state"></span>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="bar" class="bar"></div></div>
+      <ul id="parts" class="parts"></ul>
+    </section>
+
+    <!-- Log -->
+    <details class="card wide log" id="log-card">
+      <summary>Log</summary>
+      <pre id="log"></pre>
+    </details>
+  </main>
+
+  <footer class="foot">
+    Works in desktop Chrome or Edge. Flashing keeps your settings unless you tick Erase.
+    Powered by <a href="https://github.com/espressif/esptool-js" target="_blank" rel="noopener">esptool-js</a>.
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

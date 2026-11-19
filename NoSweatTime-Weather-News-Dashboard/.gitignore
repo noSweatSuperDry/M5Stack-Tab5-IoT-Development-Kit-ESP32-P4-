@@ -1,0 +1,42 @@
+# ESP-IDF / CMake output and downloaded components
+build/
+build-*/
+cmake-build-*/
+managed_components/
+sdkconfig
+sdkconfig.old
+# Keep sdkconfig.defaults, dependencies.lock, and vendored components in Git.
+
+# Generated release packages belong in release attachments, not source history.
+/release/
+
+# Raw host-test screenshots; keep the smaller PNG documentation previews.
+/docs/preview/*.ppm
+
+# Local tooling, device backups, and serial logs
+.tools/
+backups/
+logs/
+*.log
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local environment settings (allow publishable examples)
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Editor and operating-system temporary files
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
